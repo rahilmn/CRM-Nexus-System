@@ -1,3 +1,4 @@
+export * from "./models/auth";
 import { sql } from "drizzle-orm";
 import {
   pgTable,

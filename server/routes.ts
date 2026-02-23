@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import {
   insertSysTenantSchema, insertAccountSchema, insertContactSchema,
   insertDealSchema, insertActivitySchema, insertConsentRecordSchema,
@@ -21,6 +22,9 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  await setupAuth(app);
+  registerAuthRoutes(app);
 
   // =========================================================================
   // TIER 1 — Reference Data (read-only)

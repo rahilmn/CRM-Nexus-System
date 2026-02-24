@@ -8,6 +8,7 @@ import {
   tenantPipelines, tenantTerritories,
   contentAssets, contracts,
   authUsers, authRoles, auditLog,
+  cacheLeadScores, cacheCampaignMetrics, cachePipelineForecast,
   type SysTenant, type InsertSysTenant,
   type SysBrand,
   type SysChannel, type SysLifecycleStage, type SysDealStage, type SysEventType,
@@ -140,6 +141,11 @@ listContractsByDeal(dealId: string): Promise<Contract[]>;
   // Tier 4 — Audit
   createAuditLog(data: InsertAuditLog): Promise<AuditLog>;
   listAuditLogs(tenantId: string, limit?: number): Promise<AuditLog[]>;
+
+  // Tier 5 — Cache (read-only, computed by cache.ts)
+  getLeadScores(tenantId: string): Promise<any[]>;
+  getCampaignMetrics(campaignId: string): Promise<any | undefined>;
+  getPipelineForecast(tenantId: string): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -288,8 +294,6 @@ async getTenantBySlug(slug: string){
       }).returning();
     return record;
   }
-
-  // ---- Tier 3 Campaigns ----
 
   // ---- Tier 3 Campaign Steps ----
   async createCampaignStep(data: InsertCampaignStep) {
@@ -453,7 +457,22 @@ async getTenantBySlug(slug: string){
       .where(eq(auditLog.tenantId, tenantId))
       .orderBy(desc(auditLog.createdAt))
       .limit(limit);
+    
+  }
+  // Tier 5 — Cache reads
+  async getLeadScores(tenantId: string) {
+    return db.select().from(cacheLeadScores).where(eq(cacheLeadScores.tenantId, tenantId)).orderBy(desc(cacheLeadScores.totalScore));
+  }
+
+  async getCampaignMetrics(campaignId: string) {
+    const rows = await db.select().from(cacheCampaignMetrics).where(eq(cacheCampaignMetrics.campaignId, campaignId));
+    return rows[0];
+  }
+
+  async getPipelineForecast(tenantId: string) {
+    return db.select().from(cachePipelineForecast).where(eq(cachePipelineForecast.tenantId, tenantId)).orderBy(desc(cachePipelineForecast.computedAt));
   }
 }
+
 
 export const storage = new DatabaseStorage();

@@ -6,6 +6,7 @@ import {
   isAuthenticated,
   registerAuthRoutes,
 } from "./replit_integrations/auth";
+import { computeLeadScores, computeCampaignMetrics, computePipelineForecast } from "./cache";
 import {
   insertSysTenantSchema,
   insertAccountSchema,
@@ -925,6 +926,64 @@ export async function registerRoutes(
       handleError(res, e);
     }
   });
+  // =========================================================================
+  // TIER 5 — Analytics / Cache (protected)
+  // =========================================================================
 
+  app.get("/api/analytics/lead-scores", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const tenantId = req.crmUser!.tenantId;
+      const data = await storage.getLeadScores(tenantId);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.get("/api/analytics/campaign-metrics/:campaignId", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const data = await storage.getCampaignMetrics(req.params.campaignId as string);
+      if (!data) return res.json({});
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.get("/api/analytics/pipeline-forecast", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const tenantId = req.crmUser!.tenantId;
+      const data = await storage.getPipelineForecast(tenantId);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/analytics/recompute", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const tenantId = req.crmUser!.tenantId;
+      const [leads, campaigns, forecasts] = await Promise.all([
+        computeLeadScores(tenantId),
+        computeCampaignMetrics(tenantId),
+        computePipelineForecast(tenantId),
+      ]);
+      res.json({
+        message: "Cache recomputed",
+        results: {
+          leadScoresComputed: leads,
+          campaignMetricsComputed: campaigns,
+          pipelineForecastsComputed: forecasts,
+        },
+      });
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
   return httpServer;
 }

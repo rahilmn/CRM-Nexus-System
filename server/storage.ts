@@ -145,6 +145,66 @@ listContractsByDeal(dealId: string): Promise<Contract[]>;
 }
 
 export class DatabaseStorage implements IStorage {
+    createCampaignStep(data: InsertCampaignStep): Promise<CampaignStep> {
+        throw new Error("Method not implemented.");
+    }
+    listCampaignSteps(campaignId: string): Promise<CampaignStep[]> {
+        throw new Error("Method not implemented.");
+    }
+    updateCampaignStep(id: string, data: Partial<InsertCampaignStep>): Promise<CampaignStep | undefined> {
+        throw new Error("Method not implemented.");
+    }
+    deleteCampaignStep(id: string): Promise<void> {
+        throw new Error("Method not implemented.");
+    }
+    createCampaignRecipient(data: InsertCampaignRecipient): Promise<CampaignRecipient> {
+        throw new Error("Method not implemented.");
+    }
+    listCampaignRecipients(campaignId: string): Promise<CampaignRecipient[]> {
+        throw new Error("Method not implemented.");
+    }
+    updateCampaignRecipient(id: string, data: Partial<InsertCampaignRecipient>): Promise<CampaignRecipient | undefined> {
+        throw new Error("Method not implemented.");
+    }
+    createTerritory(data: InsertTenantTerritory): Promise<TenantTerritory> {
+        throw new Error("Method not implemented.");
+    }
+    listTerritories(tenantId: string): Promise<TenantTerritory[]> {
+        throw new Error("Method not implemented.");
+    }
+    updateTerritory(id: string, data: Partial<InsertTenantTerritory>): Promise<TenantTerritory | undefined> {
+        throw new Error("Method not implemented.");
+    }
+    getTerritory(id: string): Promise<TenantTerritory | undefined> {
+        throw new Error("Method not implemented.");
+    }
+    createContentAsset(data: InsertContentAsset): Promise<ContentAsset> {
+        throw new Error("Method not implemented.");
+    }
+    listContentAssets(tenantId: string): Promise<ContentAsset[]> {
+        throw new Error("Method not implemented.");
+    }
+    getContentAsset(id: string): Promise<ContentAsset | undefined> {
+        throw new Error("Method not implemented.");
+    }
+    updateContentAsset(id: string, data: Partial<InsertContentAsset>): Promise<ContentAsset | undefined> {
+        throw new Error("Method not implemented.");
+    }
+    createContract(data: InsertContract): Promise<Contract> {
+        throw new Error("Method not implemented.");
+    }
+    listContracts(tenantId: string): Promise<Contract[]> {
+        throw new Error("Method not implemented.");
+    }
+    getContract(id: string): Promise<Contract | undefined> {
+        throw new Error("Method not implemented.");
+    }
+    updateContract(id: string, data: Partial<InsertContract>): Promise<Contract | undefined> {
+        throw new Error("Method not implemented.");
+    }
+    listContractsByDeal(dealId: string): Promise<Contract[]> {
+        throw new Error("Method not implemented.");
+    }
   // ---- Tier 1 Reference ----
   async getChannels() {
     return db.select().from(sysChannels);

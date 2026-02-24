@@ -1,0 +1,272 @@
+// =========================================================================
+  // TIER 2 — Deals (protected)
+  // =========================================================================
+
+  app.get("/api/deals", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const tenantId = req.crmUser!.tenantId;
+      const accountId = req.query.accountId as string | undefined;
+      if (accountId) {
+        const account = await storage.getAccount(accountId);
+        if (!account || account.tenantId !== tenantId) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+        const data = await storage.listDealsByAccount(accountId);
+        return res.json(data);
+      }
+      const data = await storage.listDeals(tenantId);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/deals", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const validated = insertDealSchema.parse({
+        ...req.body,
+        tenantId: req.crmUser!.tenantId,
+      });
+      const deal = await storage.createDeal(validated);
+      res.status(201).json(deal);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.get("/api/deals/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const deal = await storage.getDeal(req.params.id as string);
+      if (!deal) return res.status(404).json({ error: "Deal not found" });
+      if (deal.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      res.json(deal);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.patch("/api/deals/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const existing = await storage.getDeal(req.params.id as string);
+      if (!existing) return res.status(404).json({ error: "Deal not found" });
+      if (existing.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const deal = await storage.updateDeal(req.params.id as string, req.body);
+      res.json(deal);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  // =========================================================================
+  // TIER 2 — Activities (protected)
+  // =========================================================================
+
+  app.get("/api/activities", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const tenantId = req.crmUser!.tenantId;
+      const contactId = req.query.contactId as string | undefined;
+      if (contactId) {
+        const contact = await storage.getContact(contactId);
+        if (!contact || contact.tenantId !== tenantId) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+        const data = await storage.listActivitiesByContact(contactId);
+        return res.json(data);
+      }
+      const dealId = req.query.dealId as string | undefined;
+      if (dealId) {
+        const deal = await storage.getDeal(dealId);
+        if (!deal || deal.tenantId !== tenantId) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+        const data = await storage.listActivitiesByDeal(dealId);
+        return res.json(data);
+      }
+      const data = await storage.listActivities(tenantId);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/activities", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const validated = insertActivitySchema.parse({
+        ...req.body,
+        tenantId: req.crmUser!.tenantId,
+      });
+      const activity = await storage.createActivity(validated);
+      res.status(201).json(activity);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  // =========================================================================
+  // TIER 2 — Engagement Events (protected)
+  // =========================================================================
+
+  app.get("/api/engagement-events", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const tenantId = req.crmUser!.tenantId;
+      const contactId = req.query.contactId as string | undefined;
+      const data = await storage.listEngagementEvents(tenantId, contactId);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/engagement-events", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const validated = insertEngagementEventSchema.parse({
+        ...req.body,
+        tenantId: req.crmUser!.tenantId,
+      });
+      const event = await storage.createEngagementEvent(validated);
+      res.status(201).json(event);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  // =========================================================================
+  // TIER 2 — Consent Records (protected)
+  // =========================================================================
+
+  app.get("/api/consent/:contactId", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const contactId = req.params.contactId as string;
+      const contact = await storage.getContact(contactId);
+      if (!contact || contact.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const data = await storage.getConsentByContact(contactId);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/consent", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const validated = insertConsentRecordSchema.parse({
+        ...req.body,
+        tenantId: req.crmUser!.tenantId,
+      });
+      const record = await storage.upsertConsent(validated);
+      res.status(201).json(record);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  // =========================================================================
+  // TIER 3 — Campaigns (protected)
+  // =========================================================================
+
+  app.get("/api/campaigns", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const tenantId = req.crmUser!.tenantId;
+      const data = await storage.listCampaigns(tenantId);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/campaigns", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const validated = insertCampaignSchema.parse({
+        ...req.body,
+        tenantId: req.crmUser!.tenantId,
+      });
+      const campaign = await storage.createCampaign(validated);
+      res.status(201).json(campaign);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.get("/api/campaigns/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.id as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      res.json(campaign);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.patch("/api/campaigns/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const existing = await storage.getCampaign(req.params.id as string);
+      if (!existing) return res.status(404).json({ error: "Campaign not found" });
+      if (existing.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const campaign = await storage.updateCampaign(req.params.id as string, req.body);
+      res.json(campaign);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  
+  // =========================================================================
+  // TIER 3 — Campaign Recipients (nested under campaigns, protected)
+  // =========================================================================
+
+  app.get("/api/campaigns/:campaignId/recipients", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const data = await storage.listCampaignRecipients(req.params.campaignId as string);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/campaigns/:campaignId/recipients", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const validated = insertCampaignRecipientSchema.parse({
+        ...req.body,
+        campaignId: req.params.campaignId,
+      });
+      const recipient = await storage.createCampaignRecipient(validated);
+      res.status(201).json(recipient);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.patch("/api/campaigns/:campaignId/recipients/:recipientId", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const recipient = await storage.updateCampaignRecipient(req.params.recipientId as string, req.body);
+      if (!recipient) return res.status(404).json({ error: "Recipient not found" });
+      res.json(recipient);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });

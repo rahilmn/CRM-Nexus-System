@@ -1,0 +1,69 @@
+'sysProducts' is declared but its value is never read.
+(typescript)
+Ln 4, Col 26
+'sysComplianceJurisdictions' is declared but its value is never read.
+(typescript)
+Ln 4, Col 52
+'campaignSteps' is declared but its value is never read.
+(typescript)
+Ln 7, Col 14
+'campaignRecipients' is declared but its value is never read.
+(typescript)
+Ln 7, Col 29
+'tenantPersonas' is declared but its value is never read.
+(typescript)
+Ln 7, Col 65
+'tenantTerritories' is declared but its value is never read.
+(typescript)
+Ln 8, Col 20
+'tenantEmailDomains' is declared but its value is never read.
+(typescript)
+Ln 8, Col 39
+'contentAssets' is declared but its value is never read.
+(typescript)
+Ln 9, Col 3
+'contracts' is declared but its value is never read.
+(typescript)
+Ln 9, Col 18
+'customerHealth' is declared but its value is never read.
+(typescript)
+Ln 9, Col 29
+'supportTickets' is declared but its value is never read.
+(typescript)
+Ln 9, Col 45
+'attributionTouches' is declared but its value is never read.
+(typescript)
+Ln 10, Col 3
+'agentWorkflows' is declared but its value is never read.
+(typescript)
+Ln 10, Col 23
+'agentActions' is declared but its value is never read.
+(typescript)
+Ln 10, Col 39
+'authPermissions' is declared but its value is never read.
+(typescript)
+Ln 11, Col 25
+'authRolePermissions' is declared but its value is never read.
+(typescript)
+Ln 11, Col 42
+'authSessions' is declared but its value is never read.
+(typescript)
+Ln 11, Col 73
+'cacheLeadScores' is declared but its value is never read.
+(typescript)
+Ln 12, Col 3
+'cacheCampaignMetrics' is declared but its value is never read.
+(typescript)
+Ln 12, Col 20
+'cachePipelineForecast' is declared but its value is never read.
+(typescript)
+Ln 12, Col 42
+'InsertSysBrand' is declared but its value is never read.
+(typescript)
+Ln 14, Col 23
+'InsertAuthRole' is declared but its value is never read.
+(typescript)
+Ln 31, Col 23
+Class 'DatabaseStorage' incorrectly implements interface 'IStorage'. Type 'DatabaseStorage' is missing the following properties from type 'IStorage': createCampaignStep, listCampaignSteps, updateCampaignStep, deleteCampaignStep, and 16 more.
+(typescript)
+Ln 147, Col 14

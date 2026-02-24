@@ -90,134 +90,37 @@ export interface IStorage {
   listCampaigns(tenantId: string): Promise<Campaign[]>;
   updateCampaign(id: string, data: Partial<InsertCampaign>): Promise<Campaign | undefined>;
 
-  // ---- Tier 3 Campaign Steps ----
-  async createCampaignStep(data: InsertCampaignStep) {
-    const [step] = await db.insert(campaignSteps).values(data).returning();
-    return step;
-  }
-  async listCampaignSteps(campaignId: string) {
-    return db.select().from(campaignSteps)
-      .where(eq(campaignSteps.campaignId, campaignId))
-      .orderBy(campaignSteps.stepOrder);
-  }
-  async updateCampaignStep(id: string, data: Partial<InsertCampaignStep>) {
-    const [step] = await db.update(campaignSteps).set(data).where(eq(campaignSteps.id, id)).returning();
-    return step;
-  }
-  async deleteCampaignStep(id: string) {
-    await db.delete(campaignSteps).where(eq(campaignSteps.id, id));
-  }
+// Inside IStorage interface...
 
-// =========================================================================
-// TIER 3 — Campaign Recipients (nested under campaigns, protected)
-// =========================================================================
+// Tier 3 — Campaign Steps
+createCampaignStep(data: InsertCampaignStep): Promise<CampaignStep>;
+listCampaignSteps(campaignId: string): Promise<CampaignStep[]>;
+updateCampaignStep(id: string, data: Partial<InsertCampaignStep>): Promise<CampaignStep | undefined>;
+deleteCampaignStep(id: string): Promise<void>;
 
-app.get("/api/campaigns/:campaignId/recipients", isAuthenticated, resolveCrmUser, async (req, res) => {
-  try {
-    const campaign = await storage.getCampaign(req.params.campaignId as string);
-    if (!campaign) return res.status(404).json({ error: "Campaign not found" });
-    if (campaign.tenantId !== req.crmUser!.tenantId) {
-      return res.status(403).json({ error: "Access denied" });
-    }
-    const data = await storage.listCampaignRecipients(req.params.campaignId as string);
-    res.json(data);
-  } catch (e) {
-    handleError(res, e);
-  }
-});
+// Tier 3 — Campaign Recipients
+createCampaignRecipient(data: InsertCampaignRecipient): Promise<CampaignRecipient>;
+listCampaignRecipients(campaignId: string): Promise<CampaignRecipient[]>;
+updateCampaignRecipient(id: string, data: Partial<InsertCampaignRecipient>): Promise<CampaignRecipient | undefined>;
 
-app.post("/api/campaigns/:campaignId/recipients", isAuthenticated, resolveCrmUser, async (req, res) => {
-  try {
-    const campaign = await storage.getCampaign(req.params.campaignId as string);
-    if (!campaign) return res.status(404).json({ error: "Campaign not found" });
-    if (campaign.tenantId !== req.crmUser!.tenantId) {
-      return res.status(403).json({ error: "Access denied" });
-    }
-    const validated = insertCampaignRecipientSchema.parse({
-      ...req.body,
-      campaignId: req.params.campaignId,
-    });
-    const recipient = await storage.createCampaignRecipient(validated);
-    res.status(201).json(recipient);
-  } catch (e) {
-    handleError(res, e);
-  }
-});
+// Tier 3 — Territories
+createTerritory(data: InsertTenantTerritory): Promise<TenantTerritory>;
+listTerritories(tenantId: string): Promise<TenantTerritory[]>;
+updateTerritory(id: string, data: Partial<InsertTenantTerritory>): Promise<TenantTerritory | undefined>;
+getTerritory(id: string): Promise<TenantTerritory | undefined>;
 
-app.patch("/api/campaigns/:campaignId/recipients/:recipientId", isAuthenticated, resolveCrmUser, async (req, res) => {
-  try {
-    const campaign = await storage.getCampaign(req.params.campaignId as string);
-    if (!campaign) return res.status(404).json({ error: "Campaign not found" });
-    if (campaign.tenantId !== req.crmUser!.tenantId) {
-      return res.status(403).json({ error: "Access denied" });
-    }
-    const recipient = await storage.updateCampaignRecipient(req.params.recipientId as string, req.body);
-    if (!recipient) return res.status(404).json({ error: "Recipient not found" });
-    res.json(recipient);
-  } catch (e) {
-    handleError(res, e);
-  }
-});
+// Tier 3 — Content Assets
+createContentAsset(data: InsertContentAsset): Promise<ContentAsset>;
+listContentAssets(tenantId: string): Promise<ContentAsset[]>;
+getContentAsset(id: string): Promise<ContentAsset | undefined>;
+updateContentAsset(id: string, data: Partial<InsertContentAsset>): Promise<ContentAsset | undefined>;
 
-  // ---- Tier 3 Territories ----
-  async createTerritory(data: InsertTenantTerritory) {
-    const [territory] = await db.insert(tenantTerritories).values(data).returning();
-    return territory;
-  }
-  async listTerritories(tenantId: string) {
-    return db.select().from(tenantTerritories)
-      .where(eq(tenantTerritories.tenantId, tenantId));
-  }
-  async getTerritory(id: string) {
-    const [territory] = await db.select().from(tenantTerritories).where(eq(tenantTerritories.id, id));
-    return territory;
-  }
-  async updateTerritory(id: string, data: Partial<InsertTenantTerritory>) {
-    const [territory] = await db.update(tenantTerritories).set(data).where(eq(tenantTerritories.id, id)).returning();
-    return territory;
-  }
-
-  // ---- Tier 3 Content Assets ----
-  async createContentAsset(data: InsertContentAsset) {
-    const [asset] = await db.insert(contentAssets).values(data).returning();
-    return asset;
-  }
-  async listContentAssets(tenantId: string) {
-    return db.select().from(contentAssets)
-      .where(eq(contentAssets.tenantId, tenantId))
-      .orderBy(desc(contentAssets.createdAt));
-  }
-  async getContentAsset(id: string) {
-    const [asset] = await db.select().from(contentAssets).where(eq(contentAssets.id, id));
-    return asset;
-  }
-  async updateContentAsset(id: string, data: Partial<InsertContentAsset>) {
-    const [asset] = await db.update(contentAssets).set(data).where(eq(contentAssets.id, id)).returning();
-    return asset;
-  }
-
-  // ---- Tier 3 Contracts ----
-  async createContract(data: InsertContract) {
-    const [contract] = await db.insert(contracts).values(data).returning();
-    return contract;
-  }
-  async listContracts(tenantId: string) {
-    return db.select().from(contracts)
-      .where(eq(contracts.tenantId, tenantId));
-  }
-  async getContract(id: string) {
-    const [contract] = await db.select().from(contracts).where(eq(contracts.id, id));
-    return contract;
-  }
-  async updateContract(id: string, data: Partial<InsertContract>) {
-    const [contract] = await db.update(contracts).set(data).where(eq(contracts.id, id)).returning();
-    return contract;
-  }
-  async listContractsByDeal(dealId: string) {
-    return db.select().from(contracts)
-      .where(eq(contracts.dealId, dealId));
-  }
-
+// Tier 3 — Contracts
+createContract(data: InsertContract): Promise<Contract>;
+listContracts(tenantId: string): Promise<Contract[]>;
+getContract(id: string): Promise<Contract | undefined>;
+updateContract(id: string, data: Partial<InsertContract>): Promise<Contract | undefined>;
+listContractsByDeal(dealId: string): Promise<Contract[]>;
   // Tier 3 — Segments
   createSegment(data: InsertTenantSegment): Promise<TenantSegment>;
   listSegments(tenantId: string): Promise<TenantSegment[]>;

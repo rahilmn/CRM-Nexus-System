@@ -19,6 +19,11 @@ import {
   insertTenantPipelineSchema,
   insertAuthUserSchema,
   insertAuditLogSchema,
+  insertCampaignStepSchema,
+  insertCampaignRecipientSchema,
+  insertTenantTerritorySchema,
+  insertContentAssetSchema,
+  insertContractSchema,
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -486,59 +491,193 @@ export async function registerRoutes(
   });
 
   // =========================================================================
-  // TIER 3 — Campaigns (protected)
+  // TIER 3 — Campaign Steps (nested under campaigns, protected)
   // =========================================================================
 
-  app.get("/api/campaigns", isAuthenticated, resolveCrmUser, async (req, res) => {
+  app.get("/api/campaigns/:campaignId/steps", isAuthenticated, resolveCrmUser, async (req, res) => {
     try {
-      const tenantId = req.crmUser!.tenantId;
-      const data = await storage.listCampaigns(tenantId);
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const data = await storage.listCampaignSteps(req.params.campaignId as string);
       res.json(data);
     } catch (e) {
       handleError(res, e);
     }
   });
 
-  app.post("/api/campaigns", isAuthenticated, resolveCrmUser, async (req, res) => {
+  app.post("/api/campaigns/:campaignId/steps", isAuthenticated, resolveCrmUser, async (req, res) => {
     try {
-      const validated = insertCampaignSchema.parse({
-        ...req.body,
-        tenantId: req.crmUser!.tenantId,
-      });
-      const campaign = await storage.createCampaign(validated);
-      res.status(201).json(campaign);
-    } catch (e) {
-      handleError(res, e);
-    }
-  });
-
-  app.get("/api/campaigns/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
-    try {
-      const campaign = await storage.getCampaign(req.params.id as string);
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
       if (!campaign) return res.status(404).json({ error: "Campaign not found" });
       if (campaign.tenantId !== req.crmUser!.tenantId) {
         return res.status(403).json({ error: "Access denied" });
       }
-      res.json(campaign);
+      const validated = insertCampaignStepSchema.parse({
+        ...req.body,
+        campaignId: req.params.campaignId,
+      });
+      const step = await storage.createCampaignStep(validated);
+      res.status(201).json(step);
     } catch (e) {
       handleError(res, e);
     }
   });
 
-  app.patch("/api/campaigns/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+  app.patch("/api/campaigns/:campaignId/steps/:stepId", isAuthenticated, resolveCrmUser, async (req, res) => {
     try {
-      const existing = await storage.getCampaign(req.params.id as string);
-      if (!existing) return res.status(404).json({ error: "Campaign not found" });
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const step = await storage.updateCampaignStep(req.params.stepId as string, req.body);
+      if (!step) return res.status(404).json({ error: "Step not found" });
+      res.json(step);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.delete("/api/campaigns/:campaignId/steps/:stepId", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      await storage.deleteCampaignStep(req.params.stepId as string);
+      res.status(204).end();
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+
+  // =========================================================================
+  // TIER 3 — Contracts (protected)
+  // =========================================================================
+
+  app.get("/api/contracts", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const tenantId = req.crmUser!.tenantId;
+      const dealId = req.query.dealId as string | undefined;
+      if (dealId) {
+        const deal = await storage.getDeal(dealId);
+        if (!deal || deal.tenantId !== tenantId) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+        const data = await storage.listContractsByDeal(dealId);
+        return res.json(data);
+      }
+      const data = await storage.listContracts(tenantId);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/contracts", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const validated = insertContractSchema.parse({
+        ...req.body,
+        tenantId: req.crmUser!.tenantId,
+      });
+      const contract = await storage.createContract(validated);
+      res.status(201).json(contract);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.get("/api/contracts/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const contract = await storage.getContract(req.params.id as string);
+      if (!contract) return res.status(404).json({ error: "Contract not found" });
+      if (contract.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      res.json(contract);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.patch("/api/contracts/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const existing = await storage.getContract(req.params.id as string);
+      if (!existing) return res.status(404).json({ error: "Contract not found" });
       if (existing.tenantId !== req.crmUser!.tenantId) {
         return res.status(403).json({ error: "Access denied" });
       }
-      const campaign = await storage.updateCampaign(req.params.id as string, req.body);
-      res.json(campaign);
+      const contract = await storage.updateContract(req.params.id as string, req.body);
+      res.json(contract);
     } catch (e) {
       handleError(res, e);
     }
   });
 
+  
+  // =========================================================================
+  // TIER 3 — Territories (protected)
+  // =========================================================================
+
+  app.get("/api/territories", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const tenantId = req.crmUser!.tenantId;
+      const data = await storage.listTerritories(tenantId);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/territories", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const validated = insertTenantTerritorySchema.parse({
+        ...req.body,
+        tenantId: req.crmUser!.tenantId,
+      });
+      const territory = await storage.createTerritory(validated);
+      res.status(201).json(territory);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.get("/api/territories/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const territory = await storage.getTerritory(req.params.id as string);
+      if (!territory) return res.status(404).json({ error: "Territory not found" });
+      if (territory.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      res.json(territory);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.patch("/api/territories/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const existing = await storage.getTerritory(req.params.id as string);
+      if (!existing) return res.status(404).json({ error: "Territory not found" });
+      if (existing.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const territory = await storage.updateTerritory(req.params.id as string, req.body);
+      res.json(territory);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+
+
+
+  
   // =========================================================================
   // TIER 3 — Segments (protected)
   // =========================================================================
@@ -593,6 +732,63 @@ export async function registerRoutes(
     }
   });
 
+  // =========================================================================
+  // TIER 3 — Content Assets (protected)
+  // =========================================================================
+
+  app.get("/api/content-assets", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const tenantId = req.crmUser!.tenantId;
+      const data = await storage.listContentAssets(tenantId);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/content-assets", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const validated = insertContentAssetSchema.parse({
+        ...req.body,
+        tenantId: req.crmUser!.tenantId,
+      });
+      const asset = await storage.createContentAsset(validated);
+      res.status(201).json(asset);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.get("/api/content-assets/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const asset = await storage.getContentAsset(req.params.id as string);
+      if (!asset) return res.status(404).json({ error: "Content asset not found" });
+      if (asset.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      res.json(asset);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.patch("/api/content-assets/:id", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const existing = await storage.getContentAsset(req.params.id as string);
+      if (!existing) return res.status(404).json({ error: "Content asset not found" });
+      if (existing.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const asset = await storage.updateContentAsset(req.params.id as string, req.body);
+      res.json(asset);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+
+
+  
   // =========================================================================
   // TIER 4 — Auth Users (protected)
   // =========================================================================

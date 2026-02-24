@@ -1,17 +1,15 @@
 import { eq, and, ilike, desc, sql } from "drizzle-orm";
 import { db } from "./db";
 import {
-  sysTenants, sysBrands, sysProducts, sysChannels, sysComplianceJurisdictions,
+  sysTenants, sysBrands, sysChannels,
   sysLifecycleStages, sysDealStages, sysEventTypes,
   accounts, contacts, deals, activities, consentRecords, engagementEvents,
-  campaigns, campaignSteps, campaignRecipients, tenantSegments, tenantPersonas,
-  tenantPipelines, tenantTerritories, tenantEmailDomains,
-  contentAssets, contracts, customerHealth, supportTickets,
-  attributionTouches, agentWorkflows, agentActions,
-  authUsers, authRoles, authPermissions, authRolePermissions, auditLog, authSessions,
-  cacheLeadScores, cacheCampaignMetrics, cachePipelineForecast,
+  campaigns, campaignSteps, campaignRecipients, tenantSegments,
+  tenantPipelines, tenantTerritories,
+  contentAssets, contracts,
+  authUsers, authRoles, auditLog,
   type SysTenant, type InsertSysTenant,
-  type SysBrand, type InsertSysBrand,
+  type SysBrand,
   type SysChannel, type SysLifecycleStage, type SysDealStage, type SysEventType,
   type Account, type InsertAccount,
   type Contact, type InsertContact,
@@ -28,7 +26,7 @@ import {
   type TenantSegment, type InsertTenantSegment,
   type TenantPipeline, type InsertTenantPipeline,
   type AuthUser, type InsertAuthUser,
-  type AuthRole, type InsertAuthRole,
+  type AuthRole,
   type AuditLog, type InsertAuditLog,
 } from "@shared/schema";
 

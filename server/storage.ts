@@ -145,66 +145,7 @@ listContractsByDeal(dealId: string): Promise<Contract[]>;
 }
 
 export class DatabaseStorage implements IStorage {
-    createCampaignStep(data: InsertCampaignStep): Promise<CampaignStep> {
-        throw new Error("Method not implemented.");
-    }
-    listCampaignSteps(campaignId: string): Promise<CampaignStep[]> {
-        throw new Error("Method not implemented.");
-    }
-    updateCampaignStep(id: string, data: Partial<InsertCampaignStep>): Promise<CampaignStep | undefined> {
-        throw new Error("Method not implemented.");
-    }
-    deleteCampaignStep(id: string): Promise<void> {
-        throw new Error("Method not implemented.");
-    }
-    createCampaignRecipient(data: InsertCampaignRecipient): Promise<CampaignRecipient> {
-        throw new Error("Method not implemented.");
-    }
-    listCampaignRecipients(campaignId: string): Promise<CampaignRecipient[]> {
-        throw new Error("Method not implemented.");
-    }
-    updateCampaignRecipient(id: string, data: Partial<InsertCampaignRecipient>): Promise<CampaignRecipient | undefined> {
-        throw new Error("Method not implemented.");
-    }
-    createTerritory(data: InsertTenantTerritory): Promise<TenantTerritory> {
-        throw new Error("Method not implemented.");
-    }
-    listTerritories(tenantId: string): Promise<TenantTerritory[]> {
-        throw new Error("Method not implemented.");
-    }
-    updateTerritory(id: string, data: Partial<InsertTenantTerritory>): Promise<TenantTerritory | undefined> {
-        throw new Error("Method not implemented.");
-    }
-    getTerritory(id: string): Promise<TenantTerritory | undefined> {
-        throw new Error("Method not implemented.");
-    }
-    createContentAsset(data: InsertContentAsset): Promise<ContentAsset> {
-        throw new Error("Method not implemented.");
-    }
-    listContentAssets(tenantId: string): Promise<ContentAsset[]> {
-        throw new Error("Method not implemented.");
-    }
-    getContentAsset(id: string): Promise<ContentAsset | undefined> {
-        throw new Error("Method not implemented.");
-    }
-    updateContentAsset(id: string, data: Partial<InsertContentAsset>): Promise<ContentAsset | undefined> {
-        throw new Error("Method not implemented.");
-    }
-    createContract(data: InsertContract): Promise<Contract> {
-        throw new Error("Method not implemented.");
-    }
-    listContracts(tenantId: string): Promise<Contract[]> {
-        throw new Error("Method not implemented.");
-    }
-    getContract(id: string): Promise<Contract | undefined> {
-        throw new Error("Method not implemented.");
-    }
-    updateContract(id: string, data: Partial<InsertContract>): Promise<Contract | undefined> {
-        throw new Error("Method not implemented.");
-    }
-    listContractsByDeal(dealId: string): Promise<Contract[]> {
-        throw new Error("Method not implemented.");
-    }
+
   // ---- Tier 1 Reference ----
   async getChannels() {
     return db.select().from(sysChannels);
@@ -351,6 +292,94 @@ async getTenantBySlug(slug: string){
   }
 
   // ---- Tier 3 Campaigns ----
+
+  // ---- Tier 3 Campaign Steps ----
+  async createCampaignStep(data: InsertCampaignStep) {
+    const [step] = await db.insert(campaignSteps).values(data).returning();
+    return step;
+  }
+  async listCampaignSteps(campaignId: string) {
+    return db.select().from(campaignSteps)
+      .where(eq(campaignSteps.campaignId, campaignId))
+      .orderBy(campaignSteps.stepOrder);
+  }
+  async updateCampaignStep(id: string, data: Partial<InsertCampaignStep>) {
+    const [step] = await db.update(campaignSteps).set(data).where(eq(campaignSteps.id, id)).returning();
+    return step;
+  }
+  async deleteCampaignStep(id: string) {
+    await db.delete(campaignSteps).where(eq(campaignSteps.id, id));
+  }
+  // ---- Tier 3 Campaign Recipients ----
+  async createCampaignRecipient(data: InsertCampaignRecipient) {
+    const [recipient] = await db.insert(campaignRecipients).values(data).returning();
+    return recipient;
+  }
+  async listCampaignRecipients(campaignId: string) {
+    return db.select().from(campaignRecipients)
+      .where(eq(campaignRecipients.campaignId, campaignId));
+  }
+  async updateCampaignRecipient(id: string, data: Partial<InsertCampaignRecipient>) {
+    const [recipient] = await db.update(campaignRecipients).set(data).where(eq(campaignRecipients.id, id)).returning();
+    return recipient;
+  }
+  // ---- Tier 3 Territories ----
+  async createTerritory(data: InsertTenantTerritory) {
+    const [territory] = await db.insert(tenantTerritories).values(data).returning();
+    return territory;
+  }
+  async listTerritories(tenantId: string) {
+    return db.select().from(tenantTerritories)
+      .where(eq(tenantTerritories.tenantId, tenantId));
+  }
+  async getTerritory(id: string) {
+    const [territory] = await db.select().from(tenantTerritories).where(eq(tenantTerritories.id, id));
+    return territory;
+  }
+  async updateTerritory(id: string, data: Partial<InsertTenantTerritory>) {
+    const [territory] = await db.update(tenantTerritories).set(data).where(eq(tenantTerritories.id, id)).returning();
+    return territory;
+  }
+  // ---- Tier 3 Content Assets ----
+  async createContentAsset(data: InsertContentAsset) {
+    const [asset] = await db.insert(contentAssets).values(data).returning();
+    return asset;
+  }
+  async listContentAssets(tenantId: string) {
+    return db.select().from(contentAssets)
+      .where(eq(contentAssets.tenantId, tenantId))
+      .orderBy(desc(contentAssets.createdAt));
+  }
+  async getContentAsset(id: string) {
+    const [asset] = await db.select().from(contentAssets).where(eq(contentAssets.id, id));
+    return asset;
+  }
+  async updateContentAsset(id: string, data: Partial<InsertContentAsset>) {
+    const [asset] = await db.update(contentAssets).set(data).where(eq(contentAssets.id, id)).returning();
+    return asset;
+  }
+  // ---- Tier 3 Contracts ----
+  async createContract(data: InsertContract) {
+    const [contract] = await db.insert(contracts).values(data).returning();
+    return contract;
+  }
+  async listContracts(tenantId: string) {
+    return db.select().from(contracts)
+      .where(eq(contracts.tenantId, tenantId));
+  }
+  async getContract(id: string) {
+    const [contract] = await db.select().from(contracts).where(eq(contracts.id, id));
+    return contract;
+  }
+  async updateContract(id: string, data: Partial<InsertContract>) {
+    const [contract] = await db.update(contracts).set(data).where(eq(contracts.id, id)).returning();
+    return contract;
+  }
+  async listContractsByDeal(dealId: string) {
+    return db.select().from(contracts)
+      .where(eq(contracts.dealId, dealId));
+  }
+  
   async createCampaign(data: InsertCampaign) {
     const [campaign] = await db.insert(campaigns).values(data).returning();
     return campaign;

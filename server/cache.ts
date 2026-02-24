@@ -116,34 +116,25 @@ export async function computeCampaignMetrics(tenantId: string): Promise<number> 
       metrics[row.eventCode] = row.count;
     }
 
+    const metricsRow = {
+      totalOpens: metrics["email_open"] ?? 0,
+      totalClicks: metrics["email_click"] ?? 0,
+      totalReplies: metrics["email_reply"] ?? 0,
+      totalBounces: metrics["email_bounce"] ?? 0,
+      mqlsGenerated: metrics["form_submit"] ?? 0,
+      lastComputedAt: new Date(),
+    };
+
     await db
       .insert(cacheCampaignMetrics)
       .values({
         campaignId: campaign.id,
         tenantId,
-        totalSent: metrics["email_sent"] ?? 0,
-        totalDelivered: metrics["email_delivered"] ?? 0,
-        totalOpens: metrics["email_open"] ?? 0,
-        totalClicks: metrics["link_click"] ?? 0,
-        totalReplies: metrics["email_reply"] ?? 0,
-        totalBounces: metrics["email_bounce"] ?? 0,
-        totalUnsubscribes: metrics["unsubscribe"] ?? 0,
-        mqlsGenerated: metrics["form_submit"] ?? 0,
-        lastComputedAt: new Date(),
+        ...metricsRow,
       })
       .onConflictDoUpdate({
         target: cacheCampaignMetrics.campaignId,
-        set: {
-          totalSent: metrics["email_sent"] ?? 0,
-          totalDelivered: metrics["email_delivered"] ?? 0,
-          totalOpens: metrics["email_open"] ?? 0,
-          totalClicks: metrics["link_click"] ?? 0,
-          totalReplies: metrics["email_reply"] ?? 0,
-          totalBounces: metrics["email_bounce"] ?? 0,
-          totalUnsubscribes: metrics["unsubscribe"] ?? 0,
-          mqlsGenerated: metrics["form_submit"] ?? 0,
-          lastComputedAt: new Date(),
-        },
+        set: metricsRow,
       });
 
     computed++;
@@ -162,6 +153,8 @@ export async function computeCampaignMetrics(tenantId: string): Promise<number> 
 // =========================================================================
 
 export async function computePipelineForecast(tenantId: string): Promise<number> {
+  await db.delete(cachePipelineForecast).where(eq(cachePipelineForecast.tenantId, tenantId));
+
   const forecastRows = await db
     .select({
       pipelineId: deals.pipelineId,

@@ -546,51 +546,65 @@ export async function registerRoutes(
 
   
   // =========================================================================
-  // TIER 3 — Campaign Recipients (nested under campaigns, protected)
+  // TIER 3 — Campaign Steps (nested under campaigns, protected)
   // =========================================================================
 
-  app.get("/api/campaigns/:campaignId/recipients", isAuthenticated, resolveCrmUser, async (req, res) => {
+  app.get("/api/campaigns/:campaignId/steps", isAuthenticated, resolveCrmUser, async (req, res) => {
     try {
       const campaign = await storage.getCampaign(req.params.campaignId as string);
       if (!campaign) return res.status(404).json({ error: "Campaign not found" });
       if (campaign.tenantId !== req.crmUser!.tenantId) {
         return res.status(403).json({ error: "Access denied" });
       }
-      const data = await storage.listCampaignRecipients(req.params.campaignId as string);
+      const data = await storage.listCampaignSteps(req.params.campaignId as string);
       res.json(data);
     } catch (e) {
       handleError(res, e);
     }
   });
 
-  app.post("/api/campaigns/:campaignId/recipients", isAuthenticated, resolveCrmUser, async (req, res) => {
+  app.post("/api/campaigns/:campaignId/steps", isAuthenticated, resolveCrmUser, async (req, res) => {
     try {
       const campaign = await storage.getCampaign(req.params.campaignId as string);
       if (!campaign) return res.status(404).json({ error: "Campaign not found" });
       if (campaign.tenantId !== req.crmUser!.tenantId) {
         return res.status(403).json({ error: "Access denied" });
       }
-      const validated = insertCampaignRecipientSchema.parse({
+      const validated = insertCampaignStepSchema.parse({
         ...req.body,
         campaignId: req.params.campaignId,
       });
-      const recipient = await storage.createCampaignRecipient(validated);
-      res.status(201).json(recipient);
+      const step = await storage.createCampaignStep(validated);
+      res.status(201).json(step);
     } catch (e) {
       handleError(res, e);
     }
   });
 
-  app.patch("/api/campaigns/:campaignId/recipients/:recipientId", isAuthenticated, resolveCrmUser, async (req, res) => {
+  app.patch("/api/campaigns/:campaignId/steps/:stepId", isAuthenticated, resolveCrmUser, async (req, res) => {
     try {
       const campaign = await storage.getCampaign(req.params.campaignId as string);
       if (!campaign) return res.status(404).json({ error: "Campaign not found" });
       if (campaign.tenantId !== req.crmUser!.tenantId) {
         return res.status(403).json({ error: "Access denied" });
       }
-      const recipient = await storage.updateCampaignRecipient(req.params.recipientId as string, req.body);
-      if (!recipient) return res.status(404).json({ error: "Recipient not found" });
-      res.json(recipient);
+      const step = await storage.updateCampaignStep(req.params.stepId as string, req.body);
+      if (!step) return res.status(404).json({ error: "Step not found" });
+      res.json(step);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.delete("/api/campaigns/:campaignId/steps/:stepId", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      await storage.deleteCampaignStep(req.params.stepId as string);
+      res.status(204).end();
     } catch (e) {
       handleError(res, e);
     }

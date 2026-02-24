@@ -610,6 +610,56 @@ export async function registerRoutes(
     }
   });
 
+  // =========================================================================
+  // TIER 3 — Campaign Recipients (nested under campaigns, protected)
+  // =========================================================================
+
+  app.get("/api/campaigns/:campaignId/recipients", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const data = await storage.listCampaignRecipients(req.params.campaignId as string);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.post("/api/campaigns/:campaignId/recipients", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const validated = insertCampaignRecipientSchema.parse({
+        ...req.body,
+        campaignId: req.params.campaignId,
+      });
+      const recipient = await storage.createCampaignRecipient(validated);
+      res.status(201).json(recipient);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+
+  app.patch("/api/campaigns/:campaignId/recipients/:recipientId", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const recipient = await storage.updateCampaignRecipient(req.params.recipientId as string, req.body);
+      if (!recipient) return res.status(404).json({ error: "Recipient not found" });
+      res.json(recipient);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
 
   // =========================================================================
   // TIER 3 — Contracts (protected)

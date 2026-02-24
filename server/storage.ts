@@ -40,7 +40,10 @@ export interface IStorage {
   createTenant(data: InsertSysTenant): Promise<SysTenant>;
   getTenant(id: string): Promise<SysTenant | undefined>;
   listTenants(): Promise<SysTenant[]>;
+  getTenantBySlug(slug: string):
+  Promise<SysTenant | undefined>;
 
+  
   // Tier 2 — Accounts
   createAccount(data: InsertAccount): Promise<Account>;
   getAccount(id: string): Promise<Account | undefined>;
@@ -133,6 +136,12 @@ export class DatabaseStorage implements IStorage {
     const [tenant] = await db.select().from(sysTenants).where(eq(sysTenants.id, id));
     return tenant;
   }
+async getTenantBySlug(slug: string){
+  const [tenant] = await
+  db.select().from(sysTenants).where(eq(sysTenants.tenantSlug, slug));
+  return tenant;
+}
+  
   async listTenants() {
     return db.select().from(sysTenants);
   }

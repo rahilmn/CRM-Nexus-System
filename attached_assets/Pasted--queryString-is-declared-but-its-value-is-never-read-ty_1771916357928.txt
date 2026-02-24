@@ -1,0 +1,54 @@
+'queryString' is declared but its value is never read.
+(typescript)
+Ln 52, Col 10
+'try' expected.
+(typescript)
+Ln 111, Col 5
+'catch' or 'finally' expected.
+(typescript)
+Ln 117, Col 1
+'registerRoutes' is declared but its value is never read.
+(typescript)
+Ln 117, Col 23
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 283, Col 50
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 302, Col 51
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 308, Col 53
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 369, Col 50
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 388, Col 51
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 394, Col 53
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 459, Col 44
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 477, Col 48
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 482, Col 47
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 583, Col 56
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 652, Col 52
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 671, Col 52
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 677, Col 55
+Argument of type 'string | string[]' is not assignable to parameter of type 'string'. Type 'string[]' is not assignable to type 'string'.
+(typescript)
+Ln 800, Col 48

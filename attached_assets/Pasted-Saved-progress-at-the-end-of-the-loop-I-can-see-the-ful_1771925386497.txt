@@ -1,0 +1,246 @@
+Saved progress at the end of the loop
+I can see the full file now across all 4 attached sections. The code is correct — all the logic, tenant isolation, and validation patterns are right. But the Campaign Steps routes are still missing. I can see:
+
+Campaign PATCH ends → then jumps straight to Campaign Recipients
+No Campaign Steps section between them
+You need to add the Campaign Steps block between the Campaign PATCH route (the one ending with const campaign = await storage.updateCampaign(...)) and the Campaign Recipients section. Right after:
+
+      const campaign = await storage.updateCampaign(req.params.id as string, req.body);
+      res.json(campaign);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+Add this block before the // TIER 3 — Campaign Recipients comment:
+
+  // =========================================================================
+  // TIER 3 — Campaign Steps (nested under campaigns, protected)
+  // =========================================================================
+  app.get("/api/campaigns/:campaignId/steps", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const data = await storage.listCampaignSteps(req.params.campaignId as string);
+      res.json(data);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+  app.post("/api/campaigns/:campaignId/steps", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const validated = insertCampaignStepSchema.parse({
+        ...req.body,
+        campaignId: req.params.campaignId,
+      });
+      const step = await storage.createCampaignStep(validated);
+      res.status(201).json(step);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+  app.patch("/api/campaigns/:campaignId/steps/:stepId", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const step = await storage.updateCampaignStep(req.params.stepId as string, req.body);
+      if (!step) return res.status(404).json({ error: "Step not found" });
+      res.json(step);
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+  app.delete("/api/campaigns/:campaignId/steps/:stepId", isAuthenticated, resolveCrmUser, async (req, res) => {
+    try {
+      const campaign = await storage.getCampaign(req.params.campaignId as string);
+      if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+      if (campaign.tenantId !== req.crmUser!.tenantId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      await storage.deleteCampaignStep(req.params.stepId as string);
+      res.status(204).end();
+    } catch (e) {
+      handleError(res, e);
+    }
+  });
+Everything else in the file is correct. This is the only missing piece. Once you add it, the insertCampaignStepSchema unused import warning will go away, and T013 will be fully complete. Let me know once added.
+
+check now
+
+Code Diagnostics
+'insertCampaignRecipientSchema' is declared but its value is never read.
+(typescript)
+Ln 23, Col 3
+
+you do this fix
+
+Code Diagnostics
+'sysProducts' is declared but its value is never read.
+(typescript)
+Ln 4, Col 26
+'sysComplianceJurisdictions' is declared but its value is never read.
+(typescript)
+Ln 4, Col 52
+'tenantPersonas' is declared but its value is never read.
+(typescript)
+Ln 7, Col 65
+'tenantEmailDomains' is declared but its value is never read.
+(typescript)
+Ln 8, Col 39
+'customerHealth' is declared but its value is never read.
+(typescript)
+Ln 9, Col 29
+'supportTickets' is declared but its value is never read.
+(typescript)
+Ln 9, Col 45
+'attributionTouches' is declared but its value is never read.
+(typescript)
+Ln 10, Col 3
+'agentWorkflows' is declared but its value is never read.
+(typescript)
+Ln 10, Col 23
+'agentActions' is declared but its value is never read.
+(typescript)
+Ln 10, Col 39
+'authPermissions' is declared but its value is never read.
+(typescript)
+Ln 11, Col 25
+'authRolePermissions' is declared but its value is never read.
+(typescript)
+Ln 11, Col 42
+'authSessions' is declared but its value is never read.
+(typescript)
+Ln 11, Col 73
+'cacheLeadScores' is declared but its value is never read.
+(typescript)
+Ln 12, Col 3
+'cacheCampaignMetrics' is declared but its value is never read.
+(typescript)
+Ln 12, Col 20
+'cachePipelineForecast' is declared but its value is never read.
+(typescript)
+Ln 12, Col 42
+'InsertSysBrand' is declared but its value is never read.
+(typescript)
+Ln 14, Col 23
+'InsertAuthRole' is declared but its value is never read.
+(typescript)
+Ln 31, Col 23
+
+What has been done and what is all remaining explain in detail here on chats.
+
+Great question! Here's a full breakdown of where we stand and what's left.
+
+What's Been Completed
+T001–T011: Foundation (All Done)
+43 MVP tables defined in shared/schema.ts across all 5 tiers
+Tier 1 seed data loaded — 8 channels, 9 lifecycle stages, 8 deal stages, 11 event types, 9 system roles, 14 permissions
+DatabaseStorage class in server/storage.ts with 30+ CRUD methods covering Tier 1 (read-only reference data), Tier 2 (accounts, contacts, deals, activities, consent, engagement events), and Tier 4 (auth users, roles, audit logs)
+All REST API routes in server/routes.ts with Zod validation on every POST/PATCH
+Replit Auth wired up — login, logout, OIDC callback, session management
+API documentation (API_DOCS.md) and architecture notes (replit.md)
+T012: Auth Middleware & CRM User Auto-Provisioning (Done)
+resolveCrmUser middleware — on every request, looks up (or auto-creates) a CRM user linked to the logged-in Replit Auth user
+Tenant context attached to every request (req.crmUser.tenantId)
+Security fix: all filtered queries (contacts by account, deals by account, etc.) verify the parent entity belongs to the caller's tenant before returning child data — prevents cross-tenant data leakage
+Public routes (reference data) stay unauthenticated; all CRUD routes are protected
+T013: Tier 3 Storage Methods & Routes (Done)
+All 5 remaining Tier 3 entity groups now have full CRUD:
+
+Entity	Routes	Storage Methods
+Campaign Steps	GET/POST/PATCH/DELETE nested under /api/campaigns/:id/steps	list, create, update, delete
+Campaign Recipients	GET/POST/PATCH nested under /api/campaigns/:id/recipients	list, create, update
+Territories	GET/POST /api/territories, GET/PATCH /:id	list, get, create, update
+Content Assets	GET/POST /api/content-assets, GET/PATCH /:id	list, get, create, update
+Contracts	GET/POST /api/contracts, GET/PATCH /:id (with ?dealId= filter)	list, get, create, update
+All routes have tenant isolation and parent ownership checks on nested resources.
+
+Current status: Zero TypeScript errors, server running clean.
+
+What's Remaining
+T014: Tier 5 Cache Computation Logic
+What it is: The 3 cache tables (cache_lead_scores, cache_campaign_metrics, cache_pipeline_forecast) are pre-computed analytics summaries — not source of truth, just performance shortcuts.
+What we'll build:
+A new file server/cache.ts with compute functions:
+Lead scoring: Sum up engagement event points per contact, apply recency weighting (recent events count more)
+Campaign metrics: Aggregate event counts and conversions per campaign
+Pipeline forecast: Sum deal values weighted by each stage's probability
+New API routes:
+GET /api/analytics/lead-scores — returns computed scores
+GET /api/analytics/campaign-metrics/:id — returns metrics for a campaign
+GET /api/analytics/pipeline-forecast — returns forecast summary
+POST /api/analytics/recompute — manually trigger recomputation
+T015: Demo Tenant Seed Data
+What it is: A realistic demo tenant so the frontend team has data to build against immediately, and so you can test the full API without manually creating everything.
+What we'll build (in server/seed.ts):
+1 demo tenant with 5 accounts (realistic company names/industries)
+15 contacts across those accounts at various lifecycle stages
+8 deals at different pipeline stages with realistic values
+Sample activities, engagement events, campaigns
+Role-to-permission mappings for all 9 system roles
+T016: MCP Server Architecture (Teaching Only)
+What it is: A conversation-only lesson — no code changes in Replit
+Topics covered:
+What MCP (Model Context Protocol) is and why the CRM needs it
+FastAPI project structure for the MCP Server (your VS Code work)
+How MCP Server calls this CRM API over HTTP
+Tool definitions for the LangGraph agent (search_accounts, create_deal, etc.)
+Jena Fuseki overview: OWL ontology classes mapping to CRM tables
+Triple mapper concept: PostgreSQL rows → RDF triples → Jena
+In short: The backend API is functionally complete for all CRUD operations. What's left is analytics computation (T014), test data (T015), and the architecture lesson for your local MCP/Jena work (T016).
+
+Which task would you like to start with?
+
+lets start with (T014 and then test data T015) and then T016 also tell me when we start with UI/UX?
+
+you share the details and code and let me build it.
+
+done
+
+done check storage.ts as well as the cache.ts as i saw the pastedCode Diagnostics
+Property 'stageId' does not exist on type 'PgTableWithColumns<{ name: "deals"; schema: undefined; columns: { id: PgColumn<{ name: "id"; tableName: "deals"; dataType: "string"; columnType: "PgVarchar"; data: string; driverParam: string; notNull: true; hasDefault: true; ... 6 more ...; generated: undefined; }, {}, { ...; }>; ... 18 more ...; updatedAt: PgColum...'.
+(typescript)
+Ln 174, Col 40
+Property 'isActive' does not exist on type 'PgTableWithColumns<{ name: "deals"; schema: undefined; columns: { id: PgColumn<{ name: "id"; tableName: "deals"; dataType: "string"; columnType: "PgVarchar"; data: string; driverParam: string; notNull: true; hasDefault: true; ... 6 more ...; generated: undefined; }, {}, { ...; }>; ... 18 more ...; updatedAt: PgColum...'.
+(typescript)
+Ln 175, Col 55
+
+Done
+
+Code Diagnostics
+'insertCampaignRecipientSchema' is declared but its value is never read.
+(typescript)
+in route.ts
+
+Start building
+Yes
+
+done
+
+was anything noemalized while testing seed demo data
+
+Remove seed.ts as of now and before moving forward lets do the following:
+I need to create two md files where one would act as an agent one as a prompt file.
+Attaching the files here and the next
+
+Upon scanning through the user stories create the following:
+
+System Architecture.
+Platfrom capability
+System configuration (user level configuration.)
+Internal API docs, with table, schemas and endpoints.
+Assume that the external API linkage via a token or login authentication will be provided and performed by the user the platform needs to accomodate the process to help the user integrate API.
+User story OWL ontology would be revised.
+The output needs to be that a user story file must be created to reference the entire codebase entire to data tables, schemas, calculation, APIs, basically everything.
+
+Both the files
